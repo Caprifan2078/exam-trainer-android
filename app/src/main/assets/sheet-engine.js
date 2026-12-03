@@ -137,7 +137,8 @@ if(peek()==='ident'){
  return ref(s,cell);
  }
  throw Error('#ФОРМУЛА!');}
-function powered(){let x=primary();while(peek()==='^'||peek()==='%'){if(peek()==='%'){take('%');x=num(x)/100;}else{take('^');x=num(x)**num(primary());}}return x;}
+function percent(){let x=primary();while(peek()==='%'){take('%');x=num(x)/100;}return x;}
+function powered(){let x=percent();while(peek()==='^'){take('^');x=num(x)**num(percent());}return x;}
 function term(){let x=powered();while(peek()==='*'||peek()==='/'){const op=tokens[ix++].t,other=num(powered());x=op==='*'?num(x)*other:other===0?(()=>{throw Error('#ДЕЛ/0!');})():num(x)/other;}return x;}
 function additive(){let x=term();while(peek()==='+'||peek()==='-'){const op=tokens[ix++].t,y=num(term());x=op==='+'?num(x)+y:num(x)-y;}return x;}
 function expression(){let x=additive();while(['=','>','<','>=','<=','<>'].includes(peek())){const op=tokens[ix++].t,y=additive();switch(op){case '=':x=x===y;break;case '<>':x=x!==y;break;case '>':x=x>y;break;case '<':x=x<y;break;case '>=':x=x>=y;break;case '<=':x=x<=y;break;}}return x;}
