@@ -67,3 +67,9 @@ for(const expression of ['=Q1','=R20','=E999','=SUM(E6:Z6)','=SUM(E6:E999)']){
 S.write(localeWorkbook,localeTarget.sheet,localeTarget.addr,'=SUM(E6:G6)');
 assert.equal(S.value(localeWorkbook,localeTarget.sheet,localeTarget.addr),localeTask.rows[0].prices.reduce((a,b)=>a+b,0));
 console.log('PASS:',runs,'NMCK variants and budget: IF lazy evaluation, source formulas, genuine mistakes');
+
+// Percent binds more tightly than exponentiation in Excel.
+for(const [expression,expected] of [["=2^50%",Math.sqrt(2)],["=100%^2",1],["=2^200%",4],["=2^3^2",64],["=10%*200",20],["=50%%",0.005],["=2^(50%)",Math.sqrt(2)],["=2^50%+1",Math.sqrt(2)+1],["=-2^2",4],["=2^-2",0.25]]){
+ S.write(localeWorkbook,localeTarget.sheet,localeTarget.addr,expression);
+ assert.ok(Math.abs(S.value(localeWorkbook,localeTarget.sheet,localeTarget.addr)-expected)<1e-12,'Percent precedence: '+expression);
+}
