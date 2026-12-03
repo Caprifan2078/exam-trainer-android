@@ -41,7 +41,7 @@ assert.notEqual(S.value(book,any.sheet,any.addr),'#ДЕЛ/0!');
 const roundTask=E.generate('nmck','medium',{offers:3,lots:1});
 const roundWorkbook=S.create(roundTask),cell=roundWorkbook.targets[0];
 for(const [expression,expected] of [
- ['=ROUND(-1.5;0)',-2],['=ROUND(-2.5;0)',-3],
+ ['=ROUND(10.075;2)',10.08],['=ROUND(-10.075;2)',-10.08],['=ROUND(125;-1)',130],['=ROUND(-125;-1)',-130],['=ROUND(1.004999;2)',1],['=ROUND(1e-8;10)',1e-8],['=ROUND(-1.5;0)',-2],['=ROUND(-2.5;0)',-3],
  ['=ОКРУГЛ(-1.005;2)',-1.01],['=ROUND(1.005;2)',1.01]
 ]){
  S.write(roundWorkbook,cell.sheet,cell.addr,expression);
