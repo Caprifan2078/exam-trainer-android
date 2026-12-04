@@ -11,6 +11,7 @@ if(typeof Element.prototype.replaceChildren!=='function'){
 const $=id=>document.getElementById(id),E=window.ExamEngine,S=window.ExamSheets;
 S.setEngine(E);
 let task=null,w=null,active='',selected='',checked=null,editDirty=false;
+let draftAvailable=true;
 const history=[];
 const viewMemory={};
 const fmt=n=>typeof n==='number'?new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2}).format(n):String(n??'');
@@ -71,7 +72,7 @@ progressBox.append(progressLabel,progressBar);toolbar.prepend(progressBox);
 function updateProgress(){
  if(!w)return;
  const filled=w.targets.filter(t=>String(w.sheets[t.sheet]?.values[t.addr]?.raw??'').trim()!=='').length;
- progressLabel.textContent='Заполнено '+filled+' из '+w.targets.length+' расчётных ячеек · черновик сохраняется';
+ progressLabel.textContent='Заполнено '+filled+' из '+w.targets.length+' расчётных ячеек'+(draftAvailable?' · черновик сохраняется':' · сохранение недоступно, скачайте XLSX');
  progressBar.max=Math.max(1,w.targets.length);progressBar.value=filled;
 }
 function invalidateCheck(){checked=null;$('results').hidden=true;footer.replaceChildren();}
@@ -180,7 +181,9 @@ function saveDraft(){
  if(!w)return;
  viewMemory[active]={selected,scrollLeft:gridbox.scrollLeft,scrollTop:gridbox.scrollTop};
  localStorage.setItem('examSheetsDraft',JSON.stringify({task,entries:S.save(w),active,viewMemory}));
- }catch(e){}
+ draftAvailable=true;
+ }catch(e){draftAvailable=false;}
+ updateProgress();
 }
 function restoreDraft(){try{const v=JSON.parse(localStorage.getItem('examSheetsDraft')||'null');if(!v?.task?.kind||!Array.isArray(v.task.questions))return;task=v.task;w=S.create(task);S.load(w,v.entries);active=w.sheets[v.active]?v.active:w.order[0];Object.assign(viewMemory,v.viewMemory||{});selected=viewMemory[active]?.selected||'';showWork();}catch(e){}}
 function saveStats(pct){try{const old=JSON.parse(localStorage.getItem('examStats')||'{"count":0,"best":0}');old.count++;old.best=Math.max(old.best,pct);localStorage.setItem('examStats',JSON.stringify(old));$('stats').textContent=`Проверено работ: ${old.count} · Лучший результат ${old.best}%`;}catch(e){}}
