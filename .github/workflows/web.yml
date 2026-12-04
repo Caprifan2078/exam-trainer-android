@@ -1,0 +1,33 @@
+name: ExamTrainer standalone web QA
+on:
+  push:
+    branches: [qa/web-offline-draft-20261204]
+  pull_request:
+    paths: ['app/src/main/assets/**','scripts/test-web-browser.py','.github/workflows/web.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/test-web-browser.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExamTrainer-offline-web
+          path: app/src/main/assets/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ExamTrainer-web-screenshots
+          path: exam-*.png
+          if-no-files-found: warn
