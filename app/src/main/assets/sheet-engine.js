@@ -95,6 +95,23 @@ const key=sheet+'!'+a;if(stack.includes(key))throw Error('#ЦИКЛ!');if(stack.
 try{const tokens=lex(raw.slice(1));let ix=0;const peek=()=>tokens[ix].t;const take=t=>{if(peek()!==t)throw Error('#ФОРМУЛА!');return tokens[ix++];};
 function val(v){if(Array.isArray(v))return v.flat(Infinity).map(val);if(v===null||v==='')return null;if(typeof v==='number')return v;if(typeof v==='string'){const n=Number(v.replace(',','.'));return Number.isFinite(n)?n:v;}return v;}
 function num(v){v=val(v);if(v===null)return 0;if(typeof v!=='number'||!Number.isFinite(v))throw Error('#ЗНАЧ!');return v;}
+function criteriaMatch(value,criteria){
+ const text=String(criteria),m=/^(<=|>=|<>|=|<|>)(.*)$/s.exec(text);
+ if(!m)return String(value).toLowerCase()===text.toLowerCase();
+ const op=m[1],rhs=m[2].trim();
+ if(/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(rhs)){
+  const target=Number(rhs.replace(',','.'));
+  if(!Number.isFinite(target))return false;
+  const n=typeof value==='number'?value:typeof value==='string'&&value.trim()!==''?Number(value.trim().replace(',','.')):NaN;
+  if(!Number.isFinite(n))return false;
+  switch(op){case '<':return n<target;case '<=':return n<=target;case '>':return n>target;case '>=':return n>=target;case '=':return n===target;case '<>':return n!==target;}
+ }
+ if(op==='='||op==='<>'){
+  const same=String(value??'').toLowerCase()===m[2].toLowerCase();
+  return op==='='?same:!same;
+ }
+ return false;
+}
 function apply(name,args){const fn=name.toUpperCase().replace(/\./g,'');const flatten=args.flat(Infinity).map(val);const nums=flatten.filter(n=>typeof n==='number'&&Number.isFinite(n));const v=i=>num(args[i]??0);
 switch(fn){
 case 'SUM':case 'СУММ':return nums.reduce((a,b)=>a+b,0);
@@ -107,8 +124,8 @@ case 'COUNT':case 'СЧЁТ':return nums.length;
 case 'MIN':case 'МИН':return Math.min(...nums);
 case 'MAX':case 'МАКС':return Math.max(...nums);
 case 'IF':case 'ЕСЛИ':return args[0]?args[1]:args[2];
-case 'SUMIF':case 'СУММЕСЛИ':{if(!Array.isArray(args[0])||!Array.isArray(args[2]))throw Error('#ЗНАЧ!');const criteria=String(args[1]);return args[0].reduce((s,x,i)=>s+(String(x).toLowerCase()===criteria.toLowerCase()?num(args[2][i]||0):0),0);}
-case 'COUNTIF':case 'СЧЁТЕСЛИ':{if(!Array.isArray(args[0]))throw Error('#ЗНАЧ!');return args[0].filter(x=>String(x).toLowerCase()===String(args[1]).toLowerCase()).length;}
+case 'SUMIF':case 'СУММЕСЛИ':{if(!Array.isArray(args[0])||!Array.isArray(args[2]))throw Error('#ЗНАЧ!');const criteria=String(args[1]);return args[0].reduce((s,x,i)=>s+(criteriaMatch(x,criteria)?num(args[2][i]||0):0),0);}
+case 'COUNTIF':case 'СЧЁТЕСЛИ':{if(!Array.isArray(args[0]))throw Error('#ЗНАЧ!');return args[0].filter(x=>criteriaMatch(x,args[1])).length;}
 default:throw Error('#ИМЯ?');}}
 function ref(shName,cell){const p=decode(cell);if(!p||!w.sheets[shName]||p.c>=w.sheets[shName].cols||p.r>=w.sheets[shName].rows)throw Error('#REF!');return calc(w,shName,addr(p.c,p.r),stack);}
 function range(shName,from,to){const a=decode(from),b=decode(to);if(!a||!b||!w.sheets[shName]||a.r>=w.sheets[shName].rows||b.r>=w.sheets[shName].rows||a.c>=w.sheets[shName].cols||b.c>=w.sheets[shName].cols)throw Error('#REF!');if(a.r>b.r||a.c>b.c||(b.r-a.r+1)*(b.c-a.c+1)>500)throw Error('#REF!');const data=[];for(let r=a.r;r<=b.r;r++)for(let c=a.c;c<=b.c;c++){const key=addr(c,r),item=w.sheets[shName].values[key];data.push(item&&String(item.raw).trim()!==''?ref(shName,key):null);}return data;}

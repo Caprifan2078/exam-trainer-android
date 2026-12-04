@@ -73,3 +73,11 @@ for(const [expression,expected] of [["=2^50%",Math.sqrt(2)],["=100%^2",1],["=2^2
  S.write(localeWorkbook,localeTarget.sheet,localeTarget.addr,expression);
  assert.ok(Math.abs(S.value(localeWorkbook,localeTarget.sheet,localeTarget.addr)-expected)<1e-12,'Percent precedence: '+expression);
 }
+
+// Conditional numeric comparisons, with blank and text cells kept distinct.
+const conditionalBook={sheets:{A:{cols:3,rows:5,values:{A1:{raw:2},A2:{raw:8},A3:{raw:12},A5:{raw:'Доход'},B1:{raw:10},B2:{raw:20},B3:{raw:30},B4:{raw:100},B5:{raw:50},C1:{raw:''}},editable:{C1:true}}}};
+for(const [raw,expected] of [["=SUMIF(A1:A5;\">5\";B1:B5)",50],["=COUNTIF(A1:A5;\">=8\")",2],["=СУММЕСЛИ(A1:A5;\"<=8\";B1:B5)",30],["=СЧЁТЕСЛИ(A1:A5;\"<>8\")",2],["=SUMIF(A1:A5;\">7,5\";B1:B5)",50],["=COUNTIF(A1:A5;\"=8\")",1],["=COUNTIF(A1:A5;\"доход\")",1],["=SUMIF(A1:A5;\"=ДОХОД\";B1:B5)",50],["=COUNTIF(A1:A5;\">-1\")",3]]){
+ S.write(conditionalBook,'A','C1',raw);
+ assert.equal(S.value(conditionalBook,'A','C1'),expected,raw);
+}
+console.log('PASS conditional numeric and text criteria');
