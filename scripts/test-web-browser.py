@@ -23,6 +23,11 @@ with sync_playwright() as p:
         page.locator(".excel-input").fill("=2+3")
         page.locator(".excel-commit").click()
         assert page.locator(f'td[data-addr="{addr}"]').inner_text()=="5"
+        # Escape must discard the uncommitted formula, not save or grade it.
+        page.locator(".excel-input").fill("=99")
+        page.locator(".excel-input").press("Escape")
+        assert page.locator(".excel-input").input_value()=="=2+3"
+        assert page.locator(f'td[data-addr="{addr}"]').inner_text()=="5"
         page.reload()
         assert page.locator("#work").is_visible()
         assert page.locator(f'td[data-addr="{addr}"]').inner_text()=="5"
