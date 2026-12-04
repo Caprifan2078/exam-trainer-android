@@ -35,7 +35,7 @@ with sync_playwright() as p:
             page.set_viewport_size({"width":width,"height":844})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
             page.screenshot(path=f"exam-{kind}-{width}.png",full_page=True)
-        page.evaluate("Storage.prototype.setItem=function(){throw new DOMException('QA quota','QuotaExceededError')}")
+        page.evaluate("() => {Storage.prototype.setItem=function(){throw new DOMException('QA quota','QuotaExceededError')}}")
         page.locator(f'td[data-addr="{addr}"]').click()
         page.locator(".excel-input").fill("=4+3");page.locator(".excel-commit").click()
         assert page.locator(".excel-progress-label").inner_text().endswith("сохранение недоступно, скачайте XLSX")
